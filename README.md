@@ -2,7 +2,7 @@
 
 Pulonia is a network monitor for stores with a main and a backup internet line. A background worker pings the routers and devices of every active store, and an API reports how often each store was reachable per day. It is written in C# and built on the [C&#111;lumbina template](https://github.com/HanashiroYuriku/C&#111;lumbina).
 
-> **Status:** in development. The ping cycle, the ping history, the daily SLA report and login work. Saving the current state of a store, incidents and alerts are not built yet, see [Known Limitations](#known-limitations).
+> **Status:** on hold. The ping cycle, the ping history, the daily SLA report and login work. Saving the current state of a store, incidents and alerts are not built yet, see [Known Limitations](#known-limitations).
 
 ## Technical Specifications
 

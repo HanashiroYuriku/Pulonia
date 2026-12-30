@@ -103,7 +103,12 @@ dotnet tool install --global dotnet-ef
 ```
 
 1. Create an empty MySQL database, for example `pulonia_db`.
-2. Set your connection string and JWT secret, see [Configuration](#configuration).
+2. Copy the settings template of both programs, then replace every `CHANGE_ME`, see [Configuration](#configuration):
+
+   ```bash
+   cp src/Pulonia.API/appsettings.example.json src/Pulonia.API/appsettings.json
+   cp src/Pulonia.Worker/appsettings.example.json src/Pulonia.Worker/appsettings.json
+   ```
 3. Create the tables, from the root of the repository:
 
    ```bash
@@ -130,18 +135,20 @@ Branches, stores and the first user have to be added in the database, see [Known
 
 | File | Purpose | What to do with it |
 | --- | --- | --- |
-| [appsettings.json of the API](src/Pulonia.API/appsettings.json) | Settings of the API | Replace the database account and JWT secret; keep real secrets out of commits |
-| [appsettings.json of the worker](src/Pulonia.Worker/appsettings.json) | Settings of the worker | Use the same database as the API |
+| [appsettings.example.json of the API](src/Pulonia.API/appsettings.example.json) | Template for the settings of the API | Copy it to `appsettings.json` beside it, then fill in the database account and a JWT secret |
+| [appsettings.example.json of the worker](src/Pulonia.Worker/appsettings.example.json) | Template for the settings of the worker | Copy it to `appsettings.json` beside it, then use the same database as the API |
+
+`appsettings.json` is ignored by git, so your own passwords and secrets stay on your machine.
 
 Every setting can also come from an environment variable, with `__` between the levels, such as `JwtSettings__Secret`.
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `ConnectionStrings:DefaultConnection` | local `pulonia_db` | MySQL connection, needed by both programs |
+| `ConnectionStrings:DefaultConnection` | `pulonia_db` on localhost, without an account | MySQL connection, needed by both programs |
 | `PingSettings:MaxRetries` | `3` | Attempts before a ping counts as failed |
 | `PingSettings:TimeoutMs` | `5000` | Time to wait for an answer |
 | `PingSettings:MaxDegreeOfParallelism` | `500` | Stores checked at the same time |
-| `JwtSettings:Secret` | example value | Signs the tokens. Replace it: the example is public |
+| `JwtSettings:Secret` | none | Signs the tokens. Use a random text of at least 32 characters; login fails with the `CHANGE_ME` of the template |
 | `JwtSettings:ExpiryMinutes` | `15` | Lifetime of an access token |
 | `JwtSettings:RefreshTokenExpiryDays` | `7` | Lifetime of a refresh token |
 | `CorsSettings:AllowedOrigins` | `http://localhost:3000`, `http://localhost:5173` | Frontends that may call the API |

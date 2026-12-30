@@ -1,123 +1,44 @@
-# Pulonia - Network Pinger
-A network pinger based on [Columbina Template](https://github.com/HanashiroYuriku/Columbina)
+# Pulonia
+
+Pulonia is a network monitor for stores with a main and a backup internet line. A background worker pings the routers and devices of every active store, and an API reports how often each store was reachable per day. It is written in C# and built on the [C&#111;lumbina template](https://github.com/HanashiroYuriku/C&#111;lumbina).
+
+> **Status:** in development. The ping cycle, the ping history, the daily SLA report and login work. Saving the current state of a store, incidents and alerts are not built yet, see [Known Limitations](#known-limitations).
 
 ## Technical Specifications
 
-* **Language:** [C# .NET](https://learn.microsoft.com/en-us/dotnet/)
+* **Language:** [C# .NET](https://learn.microsoft.com/en-us/dotnet/), targeting .NET 8
 * **Web Framework:** [ASP.NET Core Web API](https://learn.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-10.0)
+* **Background Jobs:** .NET Worker Service
 * **Database:** MySQL
-* **ORM:** [Entity Framework Core](https://learn.microsoft.com/en-us/ef/core/) (via Pomelo.EntityFrameworkCore.MySql)
+* **ORM:** [Entity Framework Core](https://learn.microsoft.com/en-us/ef/core/) (via Pomelo.EntityFrameworkCore.MySql), with linq2db for bulk inserts
 * **Architecture & Pattern:** Clean Architecture & CQRS via [Cortex.Mediator](https://medium.com/@eneshoxha_65350/cortex-mediator-a-free-open-source-alternative-to-mediatr-for-cqrs-in-net-59534e1305c7)
 * **Configuration:** Native .NET appsettings.json
 * **Validation:** [FluentValidation](https://docs.fluentvalidation.net/en/latest/)
 * **Security & Auth:** JWT Bearer & BCrypt.Net
 * **Logging & Monitoring:** Serilog & ASP.NET Core HealthChecks
 
-## Core Features
-1. **Architecture:** Implementation of Clean Architecture combined with Vertical Slice Architecture (feature-oriented development).
-2. **Separation of Concerns (CQRS):** Application of the Command and Query Responsibility Segregation pattern using the Cortex.Mediator library to strictly separate data modification operations (`Commands`) from data retrieval operations (`Queries`).
-3. **Data Validation:** Utilization of FluentValidation integrated into Cortex.Mediator Pipeline Behaviors to ensure all validation processes are executed automatically and centrally.
-4. **Centralized Error Handling:** Implementation of a Global Exception Handler compliant with the RFC 7807 international standard (Problem Details) to generate uniform and informative error response formats.
-5. **Database Management:** Utilization of the Entity Framework Core Object-Relational Mapping (ORM) alongside the Pomelo MySQL data provider, supported by database schema definitions via Fluent API configurations.
-6. **Design Pattern:** Application of the Repository Pattern, serving as an abstraction layer to isolate business logic from direct data access operations.
-7. **System Security:** Securing credentials and sensitive data through cryptographic hashing mechanisms using the BCrypt.Net-Next library.
-8. **Activity Logging:** Implementation of a comprehensive logging system encompassing inbound request logging, as well as behavior monitoring for every Command and Query execution.
-9. **Upcoming Developments:** Planned integration of component testing (Unit Testing), container-based infrastructure management utilizing Docker, and response format standardization for data pagination.
+## Features
 
-## Template Structure
-```text
-Pulonia/
-    ├── Pulonia.sln
-    ├── src/
-    │   │
-    │   ├── Pulonia.Domain/                        # [Domain Layer]
-    │   │   ├── Common/                              # BaseEntity.cs (Now using Guid. You can change to UUIDNext, ULID or UUIDv7 [.NET 9+] to optimize performance)
-    │   │   ├── Entities/                            # User.cs (Pure Domain/Database Models without dependencies)
-    │   │   ├── Enums/                               # RoleEnum.cs
-    │   │   ├── Exceptions/                          # Domain-specific custom exceptions under PuloniaException class(e.g., NotFoundException, UnauthorizedException)
-    │   │   └── Pulonia.Domain.csproj
-    │   │
-    │   ├── Pulonia.Application/                   # [Application Layer: Use Cases (CQRS & Vertical Slicing)]
-    │   │   ├── Common/                              
-    │   │   │   ├── Behaviors/                       # Cortex.Mediator Pipeline Behaviors (e.g., ValidationBehavior, LoggingBehavior)
-    │   │   │   ├── Interfaces/                      
-    │   │   │   │   ├── Authentication/              # IPasswordHasher.cs, IJwtProvider.cs
-    │   │   │   │   ├── Caching/                     # ICacheService.cs (Not Implemented)
-    │   │   │   │   ├── ExternalServices/            # External Services
-    │   │   │   │   └── Repositories/                # IUserRepository.cs
-    │   │   │   └── Models/                          # ApiResponse.cs, PaginatedList.cs
-    │   │   │
-    │   │   ├── Features/
-    │   │   │   └── Auth/                            # All Use Cases related to Auth
-    │   │   │       └── Commands/                    # Login and Refresh Token                            
-    │   │   │   └── Users/                           # All Use Cases related to Users
-    │   │   │       ├── Commands/                    # Request DTO / Command Object, Business logic handler, Command FluentValidation rules
-    │   │   │       │   └── CreateUser.cs            # e.g., for Commands
-    │   │   │       └── Queries/                     # Response DTO / Query Object, Business logic handler              
-    │   │   │           └── GetUserById              # e.g., for Queries
-    │   │   │
-    │   │   ├── DependencyInjection.cs               # Cortex.Mediator & FluentValidation Service Registration
-    │   │   └── Pulonia.Application.csproj
-    │   │
-    │   ├── Pulonia.Infrastructure/                # [Infrastructure Layer: External Services, Database, & Tools]
-    │   │   ├── Authentication/                      # BcryptPasswordHasher.cs, JwtProvider.cs (Access and Refresh Token)
-    │   │   ├── Caching/                             # RedisCacheService.cs or other caching services (Not implemented)
-    │   │   ├── Data/                                
-    │   │   │   ├── Configurations/                  # EF Core Entity Configurations
-    │   │   │   ├── Repositories/                    # UserRepository.cs (IUserRepository Implementation)
-    │   │   │   ├── DbTransactionManager.cs          # Database Transaction Manager
-    │   │   │   └── ApplicationDbContext.cs          # Main EF Core DbContext
-    │   │   ├── ExternalServices/                    # EmailService.cs
-    │   │   ├── Logging/                             # Custom Logging like Elasticsearch and Custom Serilog
-    │   │   ├── Migration/                           # Auto-generated EF Core Migrations
-    │   │   ├── Pulonia.Infrastructure.csproj
-    │   │   └── DependencyInjection.cs               # DB, Redis, and Infrastructure implementations registration
-    │   │
-    │   ├── Pulonia.API/                             # [Presentation Layer / Entry Point]
-    │   │   ├── Controllers/v1/                      # UsersController.cs
-    │   │   ├── Extensions/                          # SwaggerSetup.cs, SerilogSetup.cs, AuthSetup.cs, CorsSetup.cs, VersioningSetup.cs, HealthCheck.cs
-    │   │   ├── Health/                              # Database, Cache, Server, and others unit health check
-    │   │   ├── Middlewares/                         # RequestLoggingMiddleware.cs, JwtMiddleware.cs
-    │   │   ├── Properties/                          # launchSettings.json
-    │   │   ├── Services/                          #
-    │   │   ├── logs/                                # Logs result
-    │   │   ├── appsettings.json                     # Main configuration (Connection strings, Logging levels)
-    │   │   ├── appsettings.Development.json         # Development environment overrides
-    │   │   └── Program.cs                           # Composition Root: Dependency Injection & Middleware Pipeline
-    │   │
-    │   └── Pulonia.Worker/                          # [Woker]
-    │       ├── BackgroundServices/            # 
-    │       │   └── Worker.cs        # 
-    │       │
-    │       ├── Extensions/            # 
-    │       │   └── SerilogSetup.cs
-    │       │
-    │       ├── Services/            # 
-    │       │   └── SystemUserService.cs
-    │       │
-    │       ├── logs/            # 
-    │       │  
-    │       ├── Properties/
-    │       │   └── launchSettings.json        # 
-    │       │
-    │       ├── appsettings.json               # 
-    │       ├── appsettings.Development.json
-    │       ├── Pulonia.Worker.csproj
-    │       └── Program.cs                     # 
-    ├── tests/
-    │   ├── Pulonia.UnitTests/                     # Tests for Domain & Application logic (No I/O dependencies)
-    │   ├── Pulonia.IntegrationTests/              # Tests for API Endpoints & actual Database integration
-    │   └── Pulonia.ArchitectureTests/             # NetArchTest (Ensures architectural boundaries are not violated)
-    ├── .gitignore
-    ├── global.json
-    ├── .template.config
-    ├── LICENSE
-    └── README.md
-```
+1. **Ping cycle:** every 5 minutes the worker pings all active stores in parallel, up to 500 at once, with retries.
+2. **Main and backup line:** the router of a line is pinged first, and the device behind it only when the router answers. A router shared by several stores is reused within the cycle.
+3. **Ping history:** every result is saved with its status and latency, in bulk inserts.
+4. **Automatic cleanup:** the ping history is split into one partition per day. A nightly job adds the next day and drops days older than 7 days.
+5. **Daily SLA:** each cycle updates the total, the successful pings and the latency of a store for that day. The API returns the SLA percentage per store, in pages.
+6. **Login:** access tokens, with a refresh token in an `HttpOnly` cookie, and logout.
+7. **Roles:** a user is `HeadOffice` or `Branch`.
+8. **Error handling:** errors follow the RFC 7807 standard (Problem Details).
+9. **Validation and logging:** every command is validated, and every command and query is logged. Log lines of one ping cycle share an id.
 
-## Dependency
-````mermaid
-graph TD
+## Architecture
+
+The solution has the four layers of its template plus a worker. The API and the worker are two separate programs that share the use cases and the database.
+
+### Dependency Direction
+
+An arrow means "references".
+
+```mermaid
+flowchart TD
     API[Pulonia.API<br>Presentation / Entry Point] --> App[Pulonia.Application<br>Use Cases / CQRS]
     API --> Infrastructure[Pulonia.Infrastructure<br>External Services / DB]
     Worker[Pulonia.Worker<br>Background Services] --> App[Pulonia.Application<br>Use Cases / CQRS]
@@ -132,67 +53,153 @@ graph TD
     style Infrastructure fill:#cfe2f3,stroke:#333,stroke-width:2px,color:#333
     style API fill:#d9ead3,stroke:#333,stroke-width:2px,color:#333
     style Worker fill:#d9ead3,stroke:#333,stroke-width:2px,color:#333
-````
-
-### 1. Database Setup
-Ensure MySQL is installed and running on your local machine. Create a new, empty database (e.g., `pulonia_db`).
-
-### 2. `appsettings` Setup
-Navigate to `src/Pulonia.API` and configure `appsettings.json` (or `appsettings.Development.json`) with your database credentials and JWT Secret.
-
-### 3. Package Install
-Run the following command to install all package needed.
-```bash
-dotnet restore
 ```
 
-### 4. Run the Server
-Use the following command to start the server. Makesure you are on `Pulonia/src/Pulonia.API` and `Pulonia/src/Pulonia.Worker` directory
-```bash
-dotnet run
-# Your server will run on port: 5098 (or as configured in launchSettings.json)
-```
-### 5. Healty Check 
-You can check your *server* and *database* health by accessing:
-```
-GET http://localhost:5098/api/health
-```
+### Request Flow
 
-### 6. Access Swagger
-View the API documentation and test endpoints via Swagger at:
+1. A controller in `Pulonia.API`, or the timer in `Pulonia.Worker`, sends a command or query to the mediator.
+2. Pipeline behaviors log it and run its FluentValidation rules.
+3. The handler in `Pulonia.Application` runs the use case, using only interfaces such as `IStoreRepository` and `INetworkService`.
+4. `Pulonia.Infrastructure` implements them with EF Core, linq2db and the ping of the operating system.
+
+## Project Structure
+
 ```text
-http://localhost:5098/swagger
+Pulonia/
+├── src/
+│   ├── Pulonia.Domain/              # Domain layer, no dependencies
+│   │   ├── Common/                  # BaseEntity
+│   │   ├── Entities/                # Store, Branch, StorePingLog, DailySla, Incident, User, ...
+│   │   ├── Enums/                   # Ping status, store status, role, ...
+│   │   └── Exceptions/              # Domain exceptions
+│   ├── Pulonia.Application/         # Use cases (CQRS, vertical slices)
+│   │   ├── Common/                  # Behaviors, interfaces, models, ping settings
+│   │   └── Features/
+│   │       ├── Auth/                # Login, refresh, logout
+│   │       ├── DailySlaApi/         # SLA report
+│   │       ├── Users/               # Create and read users
+│   │       └── Workers/             # Ping cycle, partition cleanup
+│   ├── Pulonia.Infrastructure/      # Database and network
+│   │   ├── Authentication/          # BCrypt hashing, JWT
+│   │   ├── Data/                    # DbContext, configurations, repositories
+│   │   ├── ExternalServices/        # NetworkService: the ping itself
+│   │   └── Migrations/              # EF Core migrations
+│   ├── Pulonia.API/                 # Entry point of the API
+│   └── Pulonia.Worker/              # Entry point of the worker
+├── tests/Pulonia.Tests/             # Test project, still empty
+├── global.json                      # SDK version
+└── Pulonia.sln
 ```
 
-### Other CLI Commands
-#### Database Migrations (Must be run from the Root Project):
+## Getting Started
+
+**Prerequisites:** .NET SDK 8 (pinned in `global.json`) and MySQL.
+
 ```bash
-# 1. Create table blueprints
-dotnet ef migrations add InitialCreate --project src/Pulonia.Infrastructure --startup-project src/Pulonia.API
-
-# 2. Execute table creation to MySQL
-dotnet ef database update --project src/Pulonia.Infrastructure --startup-project src/Pulonia.API
-
-# 3. How to update the template after pull or local changes:
-dotnet new install . --force
+git clone https://github.com/HanashiroYuriku/Pulonia.git
+cd Pulonia
+dotnet restore
+dotnet tool install --global dotnet-ef
 ```
 
-## Prepush Checklist
-Before committing and push your code, you are encouraged to run the verification suite locally:
+1. Create an empty MySQL database, for example `pulonia_db`.
+2. Set your connection string and JWT secret, see [Configuration](#configuration).
+3. Create the tables, from the root of the repository:
+
+   ```bash
+   dotnet ef database update --project src/Pulonia.Infrastructure --startup-project src/Pulonia.API
+   ```
+
+4. Start the API and the worker, each in its own terminal:
+
+   ```bash
+   cd src/Pulonia.API
+   dotnet run
+   ```
+
+   ```bash
+   cd src/Pulonia.Worker
+   dotnet run
+   ```
+
+The API runs at `http://localhost:5098`. In development, Swagger is at `http://localhost:5098/swagger`. The health of the server and database is at `http://localhost:5098/api/health`.
+
+Branches, stores and the first user have to be added in the database, see [Known Limitations](#known-limitations).
+
+## Configuration
+
+| File | Purpose | What to do with it |
+| --- | --- | --- |
+| [appsettings.json of the API](src/Pulonia.API/appsettings.json) | Settings of the API | Replace the database account and JWT secret; keep real secrets out of commits |
+| [appsettings.json of the worker](src/Pulonia.Worker/appsettings.json) | Settings of the worker | Use the same database as the API |
+
+Every setting can also come from an environment variable, with `__` between the levels, such as `JwtSettings__Secret`.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `ConnectionStrings:DefaultConnection` | local `pulonia_db` | MySQL connection, needed by both programs |
+| `PingSettings:MaxRetries` | `3` | Attempts before a ping counts as failed |
+| `PingSettings:TimeoutMs` | `5000` | Time to wait for an answer |
+| `PingSettings:MaxDegreeOfParallelism` | `500` | Stores checked at the same time |
+| `JwtSettings:Secret` | example value | Signs the tokens. Replace it: the example is public |
+| `JwtSettings:ExpiryMinutes` | `15` | Lifetime of an access token |
+| `JwtSettings:RefreshTokenExpiryDays` | `7` | Lifetime of a refresh token |
+| `CorsSettings:AllowedOrigins` | `http://localhost:3000`, `http://localhost:5173` | Frontends that may call the API |
+| `Serilog` | console and a file per day in `logs/` | Log levels and outputs |
+
+## API
+
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/v1/auth/login` | Public | Returns an access token and sets the refresh token cookie |
+| POST | `/api/v1/auth/refresh` | Refresh token cookie | Returns a new access token |
+| POST | `/api/v1/auth/logout` | Logged in | Ends the session |
+| POST | `/api/v1/user` | Logged in | Creates a user |
+| GET | `/api/v1/user/{id}` | Head office | Returns one user |
+| GET | `/api/v1/dailysla?date=2026-12-30&pageNumber=1&pageSize=10` | Logged in | SLA per store for one day, today by default |
+| POST | `/api/v1/worker` | Public | Runs one ping cycle now, for testing |
+| GET | `/api/health` | Public | Server and database health |
+
+## Development
+
+| Command | Purpose |
+| --- | --- |
+| `dotnet build` | Build the solution |
+| `dotnet test` | Run the tests |
+| `dotnet format` | Format the code |
+| `dotnet ef migrations add <Name> --project src/Pulonia.Infrastructure --startup-project src/Pulonia.API` | Add a migration after changing an entity |
+| `dotnet ef database update --project src/Pulonia.Infrastructure --startup-project src/Pulonia.API` | Apply the migrations |
+
+### Pre-Push Checklist
+
+Before committing and pushing, run the verification suite locally:
+
 ```bash
-# 1. Format code according to .editorconfig standards
+# 1. Format the code
 dotnet format
 
 # 2. Compile the application and run static analysis
 dotnet build
 
-# 3. Ensure all unit tests pass perfectly (Unit Testing not implemented yet)
+# 3. Run the tests (no real tests yet)
 dotnet test
 ```
+
+## Known Limitations
+
+* The current state of a store and its incidents are not saved yet, and nobody is notified when a store goes down. The tables exist, but the ping cycle does not fill them.
+* There is no endpoint for stores and branches, and no first account is created. Both have to be added in the database.
+* `POST /api/v1/worker` needs no login, and any logged in user can create users. Do not put the API on a public network as it is.
+* There are no real tests yet.
+* There is no Dockerfile or CI workflow.
+
+## License
+
+[MIT](LICENSE)
 
 ## Credits & Acknowledgements
 
 * **Hanashiro Yuriku | Dionisius Geovanni Caesario**
 * **Gemini** - *AI Pair Programmer*
   Served as a technical consultant and coding assistant, providing architectural insights and collaborative debugging throughout the development journey.
-* #### This project was generated using the [C&#111;lumbina Template](https://github.com/HanashiroYuriku/C&#111;lumbina).
+* Based on the [C&#111;lumbina Template](https://github.com/HanashiroYuriku/C&#111;lumbina) by Hanashiro Yuriku.

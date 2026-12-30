@@ -13,3 +13,6 @@ bld/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
+
+# Local settings with secrets, copied from appsettings.example.json
+appsettings.json
